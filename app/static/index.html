@@ -3,165 +3,765 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OpportunityFinder</title>
+  <meta name="theme-color" content="#FAF9F6" />
+  <title>OpportunityFinder — Find work that fits</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;650;700&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #0f172a; color: #e2e8f0; padding: 24px; }
-    .container { max-width: 1000px; margin: 0 auto; }
-    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
-    h1 { margin: 0; font-size: 1.8rem; color: #38bdf8; }
-    .controls { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
-    input[type="text"] { flex: 1; min-width: 220px; padding: 10px 14px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 1rem; }
-    button { padding: 10px 16px; border-radius: 8px; border: none; background: #38bdf8; color: #0f172a; font-weight: 600; cursor: pointer; }
-    button:hover { background: #7dd3fc; }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    #status { margin-bottom: 16px; color: #94a3b8; font-size: 0.95rem; }
-    .grid { display: grid; gap: 16px; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 18px; }
-    .card h2 { margin: 0 0 6px; font-size: 1.2rem; color: #f8fafc; }
-    .meta { color: #94a3b8; font-size: 0.9rem; margin-bottom: 12px; }
-    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-    .tag { background: #0f172a; border: 1px solid #334155; padding: 4px 10px; border-radius: 999px; font-size: 0.82rem; color: #cbd5e1; }
-    .desc { font-size: 0.92rem; color: #cbd5e1; line-height: 1.5; margin-bottom: 14px; }
-    a.apply { display: inline-block; text-decoration: none; background: #22c55e; color: #052e16; font-weight: 600; padding: 8px 14px; border-radius: 8px; font-size: 0.9rem; }
-    a.apply:hover { background: #4ade80; }
-    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
-    .btn-secondary { background: #334155; color: #f8fafc; }
-    .btn-secondary:hover { background: #475569; }
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; padding: 16px; }
+    :root {
+      color-scheme: light;
+      --paper: #FAF9F6;
+      --surface: #FFFFFF;
+      --ink: #171717;
+      --stone: #57534E;
+      --muted: #78716C;
+      --line: #E5E4DF;
+      --line-strong: #D6D3CD;
+      --green: #166534;
+      --green-dark: #14532D;
+      --green-soft: #ECFDF5;
+      --green-line: #BBF7D0;
+      --quiet: #F5F5F4;
+      --danger: #9A3412;
+      --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+      --sans: "Instrument Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --radius: 7px;
+      --shadow: 0 1px 2px rgba(0,0,0,.03);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: wait; opacity: .58; }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+    .shell { width: min(1160px, calc(100% - 48px)); margin: 0 auto; }
+    .topbar {
+      min-height: 76px; display: flex; align-items: center; justify-content: space-between;
+      gap: 24px; border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .brand-mark {
+      width: 31px; height: 31px; border: 1px solid var(--line-strong); border-radius: 7px;
+      display: grid; place-items: center; background: #fff; color: var(--green); flex: 0 0 auto;
+    }
+    .brand-mark svg { width: 18px; height: 18px; }
+    .brand-name { font-size: 16px; font-weight: 700; letter-spacing: -.045em; }
+    .brand-sub { color: var(--muted); font-size: 11px; margin-top: 1px; }
+    .top-meta { display: flex; align-items: center; gap: 22px; margin-left: auto; color: var(--muted); font: 11px var(--mono); }
+    .top-meta strong { color: var(--ink); font-weight: 500; }
+    .btn {
+      min-height: 38px; border: 1px solid transparent; border-radius: 6px; padding: 8px 13px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      font-weight: 600; font-size: 13px; transition: background .16s ease, border-color .16s ease, color .16s ease;
+      text-decoration: none; white-space: nowrap;
+    }
+    .btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+    .btn-primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .btn-primary:hover { background: #33312D; border-color: #33312D; }
+    .btn-green { background: var(--green); color: #fff; border-color: var(--green); }
+    .btn-green:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    .btn-quiet { background: #fff; color: var(--stone); border-color: var(--line); }
+    .btn-quiet:hover { background: var(--quiet); border-color: var(--line-strong); color: var(--ink); }
+    .btn-text { border: 0; background: transparent; color: var(--muted); padding: 7px 4px; }
+    .btn-text:hover { color: var(--ink); }
+    .btn-small { min-height: 31px; padding: 5px 9px; font-size: 12px; }
+    .fetch-note { display: none; color: var(--muted); font-size: 12px; margin-left: 4px; }
+    .fetch-note.visible { display: inline; }
+    .workspace { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 42px; padding: 31px 0 64px; align-items: start; }
+    .sidebar { position: sticky; top: 20px; min-width: 0; }
+    .side-section { padding: 0 0 23px; margin-bottom: 22px; border-bottom: 1px solid var(--line); }
+    .side-section:last-child { border-bottom: 0; }
+    .section-kicker { color: var(--muted); font: 10px var(--mono); letter-spacing: .09em; text-transform: uppercase; margin: 0 0 13px; }
+    .section-heading { font-size: 16px; font-weight: 650; letter-spacing: -.025em; margin: 0 0 4px; }
+    .section-help { color: var(--muted); font-size: 12px; margin: 0 0 16px; line-height: 1.5; }
+    .field { display: grid; gap: 6px; margin-bottom: 12px; }
+    .field label { color: var(--stone); font-size: 12px; font-weight: 600; }
+    .control {
+      width: 100%; min-width: 0; border: 1px solid var(--line-strong); border-radius: 6px;
+      background: #fff; color: var(--ink); padding: 9px 10px; font-size: 13px;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .control::placeholder { color: #A8A29E; }
+    .control:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 2px rgba(22,101,52,.08); }
+    textarea.control { resize: vertical; min-height: 68px; }
+    .profile-actions { display: flex; align-items: center; gap: 11px; margin-top: 14px; }
+    .profile-actions .btn-green { flex: 1; }
+    .skills-editor {
+      min-height: 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding: 6px; border: 1px solid var(--line-strong); border-radius: 6px; background: #fff;
+    }
+    .skills-editor:focus-within { border-color: var(--green); box-shadow: 0 0 0 2px rgba(22,101,52,.08); }
+    .skill-token { display: inline-flex; align-items: center; gap: 5px; padding: 3px 6px 3px 8px; border-radius: 4px; background: var(--quiet); color: var(--stone); font-size: 11px; }
+    .skill-token button { border: 0; background: transparent; color: #A8A29E; padding: 0; font-size: 14px; line-height: 1; }
+    .skill-token button:hover { color: var(--danger); }
+    .skill-entry { flex: 1 1 90px; min-width: 90px; border: 0; outline: 0; padding: 4px; background: transparent; font-size: 12px; color: var(--ink); }
+    .skill-entry::placeholder { color: #A8A29E; }
+    .filter-stack { display: grid; gap: 11px; }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; color: var(--stone); font-size: 12px; cursor: pointer; }
+    .checkbox-row input { accent-color: var(--green); width: 14px; height: 14px; margin: 0; }
+    .filter-reset { margin-top: 13px; }
+    .feed { min-width: 0; }
+    .feed-intro { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin: 0 0 20px; }
+    .eyebrow { color: var(--green); font: 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; margin: 0 0 7px; }
+    .feed-title { font-size: clamp(25px, 3vw, 34px); line-height: 1.08; letter-spacing: -.055em; font-weight: 650; margin: 0; }
+    .feed-caption { color: var(--muted); margin: 7px 0 0; font-size: 13px; }
+    .feed-tools { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .search-wrap { position: relative; margin-bottom: 14px; }
+    .search-wrap svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; stroke: #A8A29E; fill: none; stroke-width: 1.7; pointer-events: none; }
+    .search-input { padding: 12px 13px 12px 40px; min-height: 44px; font-size: 13px; border-color: var(--line); box-shadow: var(--shadow); }
+    .results-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 0 12px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+    .results-line strong { color: var(--ink); font-weight: 600; }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    #status { min-height: 20px; color: var(--muted); font-size: 12px; padding: 12px 0 0; }
+    #status.error { color: var(--danger); }
+    #status.success { color: var(--green); }
+    .grid { display: grid; gap: 11px; margin-top: 11px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 7px;
+      padding: 17px 18px 14px; box-shadow: var(--shadow); min-width: 0;
+      transition: border-color .16s ease, transform .16s ease;
+    }
+    .card:hover { border-color: #D3D0C8; }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .job-heading { min-width: 0; }
+    .job-title-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 7px; }
+    .card h2 { margin: 0; font-size: 16px; line-height: 1.35; letter-spacing: -.025em; font-weight: 650; overflow-wrap: anywhere; }
+    .gender-tag { color: var(--muted); font-size: 10px; font-weight: 500; white-space: nowrap; }
+    .company-line { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 5px; color: var(--stone); font-size: 12px; }
+    .company-mark { display: inline-grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--line); border-radius: 4px; background: #FAFAF9; color: var(--stone); font: 10px var(--mono); text-transform: uppercase; }
+    .meta-dot { color: #C4BFB7; }
+    .match-box { flex: 0 0 116px; text-align: right; }
+    .match-score { color: var(--green); font: 600 15px var(--mono); letter-spacing: -.04em; }
+    .match-score.na { color: var(--muted); font-size: 12px; }
+    .match-label { display: block; color: var(--muted); font-size: 10px; margin-top: 1px; }
+    .match-track { height: 3px; background: #EAE8E2; margin-top: 8px; border-radius: 2px; overflow: hidden; }
+    .match-fill { height: 100%; background: var(--green); border-radius: 2px; }
+    .job-facts { display: flex; flex-wrap: wrap; gap: 7px 14px; color: var(--muted); font-size: 11px; margin: 13px 0 0; }
+    .fact { display: inline-flex; align-items: center; gap: 5px; }
+    .fact svg { width: 13px; height: 13px; stroke: #A8A29E; fill: none; stroke-width: 1.6; }
+    .skill-summary { margin-top: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .chip-label { color: var(--muted); font-size: 10px; margin-right: 1px; }
+    .skill-chip { display: inline-flex; align-items: center; padding: 3px 7px; border-radius: 4px; font-size: 10px; line-height: 1.35; border: 1px solid #E7E5E4; background: var(--quiet); color: var(--stone); }
+    .skill-chip.match { background: var(--green-soft); border-color: var(--green-line); color: var(--green); }
+    .more-skills { border: 0; background: transparent; color: var(--stone); padding: 2px 3px; font-size: 10px; text-decoration: underline; text-decoration-color: #C4BFB7; text-underline-offset: 3px; }
+    .explain { color: var(--muted); font-size: 11px; margin: 7px 0 0; }
+    .brief { border-top: 1px solid #F0EFEB; margin-top: 13px; padding-top: 11px; }
+    .brief-label { color: var(--muted); font: 9px var(--mono); letter-spacing: .1em; margin-bottom: 4px; }
+    .desc { color: var(--stone); font-size: 12px; line-height: 1.55; margin: 0; }
+    .desc.preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .salary-note { color: #A8A29E; font-size: 10px; margin-top: 9px; }
+    .card-details { display: none; border-top: 1px solid var(--line); margin-top: 13px; padding-top: 12px; }
+    .card-details.open { display: block; }
+    .detail-block + .detail-block { margin-top: 12px; }
+    .detail-heading { color: var(--muted); font: 9px var(--mono); letter-spacing: .09em; text-transform: uppercase; margin-bottom: 5px; }
+    .detail-text { color: var(--stone); font-size: 12px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+    .card-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; padding-top: 11px; border-top: 1px solid #F0EFEB; }
+    .card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .apply-link { color: var(--green); font-weight: 650; font-size: 12px; text-decoration: none; padding: 6px 3px; }
+    .apply-link:hover { color: var(--green-dark); text-decoration: underline; text-underline-offset: 3px; }
+    .action-link { border: 0; background: transparent; color: var(--stone); font-size: 11px; padding: 6px 7px; border-radius: 4px; }
+    .action-link:hover { background: var(--quiet); color: var(--ink); }
+    .action-link.saved { color: var(--green); font-weight: 600; }
+    .detail-toggle { border: 0; background: transparent; color: var(--muted); font-size: 11px; padding: 6px 3px; }
+    .detail-toggle:hover { color: var(--ink); }
+    .empty-state { background: #fff; border: 1px dashed var(--line-strong); border-radius: 7px; padding: 36px 22px; text-align: center; margin-top: 12px; }
+    .empty-state h3 { margin: 0 0 5px; font-size: 15px; letter-spacing: -.02em; }
+    .empty-state p { margin: 0 auto 15px; max-width: 340px; color: var(--muted); font-size: 12px; }
+    .modal { display: none; position: fixed; inset: 0; z-index: 100; background: rgba(23,23,23,.38); align-items: center; justify-content: center; padding: 20px; }
     .modal.open { display: flex; }
-    .modal-box { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; width: 100%; max-width: 560px; display: grid; gap: 10px; }
-    .modal-box textarea, .modal-box input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 0.95rem; }
-    .modal-box textarea { min-height: 150px; resize: vertical; }
+    .modal-box { width: min(600px, 100%); max-height: min(90vh, 820px); overflow: auto; background: #fff; border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 16px 50px rgba(0,0,0,.14); padding: 23px; }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 15px; border-bottom: 1px solid var(--line); margin-bottom: 17px; }
+    .modal-kicker { color: var(--green); font: 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; margin: 0 0 5px; }
+    .modal-title { font-size: 19px; letter-spacing: -.04em; margin: 0; }
+    .modal-subtitle { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+    .icon-button { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--stone); display: grid; place-items: center; }
+    .icon-button:hover { background: var(--quiet); }
+    .icon-button svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+    .modal-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .modal-fields .field:last-child { grid-column: 1 / -1; }
+    .modal-box textarea { min-height: 190px; }
+    .modal-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    #copyStatus { color: var(--green); font-size: 11px; min-height: 17px; }
+    .footer-note { border-top: 1px solid var(--line); color: #A8A29E; font-size: 10px; padding: 17px 0 25px; display: flex; justify-content: space-between; gap: 12px; }
+    @media (max-width: 850px) {
+      .shell { width: min(100% - 36px, 720px); }
+      .workspace { grid-template-columns: 230px minmax(0,1fr); gap: 25px; }
+      .top-meta { gap: 12px; }
+      .feed-intro { align-items: flex-start; flex-direction: column; }
+    }
+    @media (max-width: 650px) {
+      .shell { width: calc(100% - 30px); }
+      .topbar { min-height: 66px; gap: 10px; }
+      .brand-sub, .top-meta { display: none; }
+      .topbar .btn { padding: 8px 10px; font-size: 12px; }
+      .workspace { display: flex; flex-direction: column; gap: 25px; padding-top: 23px; }
+      .sidebar { position: static; width: 100%; }
+      .side-section { padding-bottom: 17px; margin-bottom: 17px; }
+      .feed { width: 100%; }
+      .feed-title { font-size: 29px; }
+      .card { padding: 15px 13px 12px; }
+      .card-head { gap: 9px; }
+      .match-box { flex-basis: 88px; }
+      .card h2 { font-size: 15px; }
+      .modal-box { padding: 18px; }
+      .modal-fields { grid-template-columns: 1fr; }
+      .modal-fields .field:last-child { grid-column: auto; }
+      .footer-note { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>OpportunityFinder</h1>
-      <button id="collectBtn" onclick="collectJobs()">Fetch New Jobs</button>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 18.5V5.5h5.1c4.1 0 6.8 2.4 6.8 6.3s-2.7 6.7-6.8 6.7H5Z" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M13.5 14.5 18 19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </div>
+        <div>
+          <div class="brand-name">OpportunityFinder</div>
+          <div class="brand-sub">A more considered way to find your next role.</div>
+        </div>
+      </div>
+      <div class="top-meta" aria-live="polite">
+        <span><strong id="jobCount" class="mono">—</strong> roles</span>
+        <span><strong id="savedCount" class="mono">—</strong> saved</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:9px">
+        <span id="fetchNote" class="fetch-note">Fetching &amp; extracting listings — this takes 15–40s</span>
+        <button id="collectBtn" class="btn btn-primary" onclick="collectJobs()">
+          <svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" stroke-linecap="round"/></svg>
+          Fetch New Jobs
+        </button>
+      </div>
     </header>
 
-    <div class="controls">
-      <input type="text" id="searchInput" placeholder="Search by title, company, skill, or location..." oninput="loadOpportunities()" />
-    </div>
+    <main class="workspace">
+      <aside class="sidebar" aria-label="Profile and filters">
+        <section class="side-section">
+          <p class="section-kicker">01 / Personalise</p>
+          <h2 class="section-heading">Your profile</h2>
+          <p class="section-help">Add your details to rank roles against your actual skills and prepare more relevant emails.</p>
+          <div class="field">
+            <label for="profName">Your name</label>
+            <input class="control" type="text" id="profName" placeholder="e.g. Alex Rai" autocomplete="name">
+          </div>
+          <div class="field">
+            <label for="skillEntry">Skills</label>
+            <div class="skills-editor" id="skillsEditor">
+              <div id="skillTokens" style="display:contents"></div>
+              <input id="skillEntry" class="skill-entry" type="text" placeholder="Type a skill, press Enter">
+            </div>
+            <input type="hidden" id="profSkills">
+            <span style="color:var(--muted);font-size:10px">Press Enter or comma to add a skill.</span>
+          </div>
+          <div class="field">
+            <label for="profBg">Education / background</label>
+            <textarea class="control" id="profBg" placeholder="e.g. CS student, 2 backend projects" rows="2"></textarea>
+          </div>
+          <div class="profile-actions">
+            <button class="btn btn-green" onclick="applyProfile()">Match jobs</button>
+            <button class="btn btn-text" onclick="clearProfile()">Clear</button>
+          </div>
+        </section>
 
-    <div id="status">Loading opportunities...</div>
-    <div id="jobsGrid" class="grid"></div>
+        <section class="side-section">
+          <p class="section-kicker">02 / Refine</p>
+          <h2 class="section-heading">Filters</h2>
+          <p class="section-help">Narrow the list to the roles worth your attention.</p>
+          <div class="filter-stack">
+            <div class="field" style="margin:0">
+              <label for="locationFilter">Location</label>
+              <input class="control" type="text" id="locationFilter" placeholder="City or remote" oninput="debouncedLoad()">
+            </div>
+            <div class="field" style="margin:0">
+              <label for="skillFilter">Filter by skill</label>
+              <input class="control" type="text" id="skillFilter" placeholder="e.g. Python" oninput="debouncedLoad()">
+            </div>
+            <div class="field" style="margin:0">
+              <label for="modeFilter">Work mode</label>
+              <select class="control" id="modeFilter" onchange="loadOpportunities()">
+                <option value="">All work modes</option>
+                <option value="remote">Remote</option>
+                <option value="onsite/hybrid">Onsite / Hybrid</option>
+              </select>
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="savedOnlyFilter" onchange="loadOpportunities()">
+              Saved opportunities only
+            </label>
+          </div>
+          <button class="btn btn-text filter-reset" onclick="resetFilters()">Reset all filters ↺</button>
+        </section>
+        <div style="color:#A8A29E;font-size:10px;line-height:1.6">Your profile stays in this browser. Job listings and bookmarks are supplied by the live OpportunityFinder service.</div>
+      </aside>
+
+      <section class="feed" aria-label="Job opportunities">
+        <div class="feed-intro">
+          <div>
+            <p class="eyebrow">Opportunity index / 2026</p>
+            <h1 class="feed-title">Find work that fits.</h1>
+            <p class="feed-caption">Relevant roles, clearly presented. No endless searching.</p>
+          </div>
+          <div class="feed-tools"><span class="mono">LIVE INDEX</span><span style="width:4px;height:4px;border-radius:50%;background:var(--green)"></span></div>
+        </div>
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5" stroke-linecap="round"/></svg>
+          <input class="control search-input" type="text" id="searchInput" placeholder="Search roles, companies, skills or descriptions..." oninput="debouncedLoad()" aria-label="Search opportunities">
+        </div>
+        <div class="results-line">
+          <span id="resultSummary">Loading opportunities…</span>
+          <span class="mono" id="sortLabel">SKILL MATCH</span>
+        </div>
+        <div id="status" role="status" aria-live="polite">Loading opportunities…</div>
+        <div id="jobsGrid" class="grid"></div>
+      </section>
+    </main>
+
+    <footer class="footer-note">
+      <span>OpportunityFinder · Find opportunities that match you.</span>
+      <span>Real listings · Honest skill matching</span>
+    </footer>
   </div>
 
-  <div id="emailModal" class="modal">
+  <div id="emailModal" class="modal" onclick="handleBackdropClick(event)" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-box">
-      <h2 id="modalTitle" style="margin:0;color:#38bdf8;">Draft Application Email</h2>
-      <input id="appName" placeholder="Your Name (e.g., Alex Rai)" />
-      <input id="appSkills" placeholder="Your Skills (e.g., Python, FastAPI, SQL)" />
-      <input id="appBg" placeholder="Short background (e.g., CS student with 2 backend projects)" />
-      <div class="actions">
-        <button id="genBtn" onclick="generateEmail()">Generate Draft</button>
-        <button class="btn-secondary" onclick="closeModal()">Close</button>
+      <div class="modal-head">
+        <div>
+          <p class="modal-kicker">Application assistant</p>
+          <h2 id="modalTitle" class="modal-title">Draft application email</h2>
+          <p id="modalContext" class="modal-subtitle">Personalised to your profile and selected role.</p>
+        </div>
+        <button class="icon-button" onclick="closeModal()" aria-label="Close dialog">
+          <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"/></svg>
+        </button>
       </div>
-      <input id="emailSubject" placeholder="Subject line will appear here..." />
-      <textarea id="emailBody" placeholder="Editable email body will appear here..."></textarea>
-      <button onclick="copyEmail()">Copy Email to Clipboard</button>
+      <div class="modal-fields">
+        <div class="field">
+          <label for="appName">Your name</label>
+          <input class="control" id="appName" placeholder="Your name">
+        </div>
+        <div class="field">
+          <label for="appSkills">Your skills</label>
+          <input class="control" id="appSkills" placeholder="Python, FastAPI, SQL">
+        </div>
+        <div class="field">
+          <label for="appBg">Short background</label>
+          <input class="control" id="appBg" placeholder="Your education and experience">
+        </div>
+      </div>
+      <div class="modal-footer" style="margin-top:0;margin-bottom:14px">
+        <button id="genBtn" class="btn btn-primary" onclick="generateEmail()">Generate draft</button>
+        <span style="font-size:11px;color:var(--muted)">You can edit the subject and message below.</span>
+      </div>
+      <div class="field">
+        <label for="emailSubject">Subject</label>
+        <input class="control" id="emailSubject" placeholder="Subject line will appear here…">
+      </div>
+      <div class="field">
+        <label for="emailBody">Message</label>
+        <textarea class="control" id="emailBody" placeholder="Your editable email draft will appear here…" rows="8"></textarea>
+      </div>
+      <div class="modal-footer">
+        <span id="copyStatus" role="status" aria-live="polite"></span>
+        <button class="btn btn-green" onclick="copyEmail()">Copy email</button>
+      </div>
     </div>
   </div>
 
   <script>
+    const PROFILE_KEY = "of_profile_v1";
     let selectedJobId = null;
+    let jobsById = {};
+    let debounceTimer = null;
+    let profileSkills = [];
+    let lastOpportunityCount = 0;
+
+    function setStatus(message, type = "") {
+      const status = document.getElementById("status");
+      status.textContent = message;
+      status.className = type;
+    }
+
+    function parseSkills(value) {
+      return String(value || "").split(",").map(s => s.trim()).filter(Boolean);
+    }
+
+    function syncSkills() {
+      document.getElementById("profSkills").value = profileSkills.join(", ");
+      const container = document.getElementById("skillTokens");
+      container.innerHTML = profileSkills.map((skill, index) => `
+        <span class="skill-token">${escapeHtml(skill)}
+          <button type="button" aria-label="Remove ${escapeHtml(skill)}" onclick="removeSkill(${index})">&times;</button>
+        </span>
+      `).join("");
+    }
+
+    function addSkillsFromEntry() {
+      const input = document.getElementById("skillEntry");
+      const incoming = parseSkills(input.value);
+      incoming.forEach(skill => {
+        if (!profileSkills.some(existing => existing.toLowerCase() === skill.toLowerCase())) profileSkills.push(skill);
+      });
+      input.value = "";
+      syncSkills();
+    }
+
+    function removeSkill(index) {
+      profileSkills.splice(index, 1);
+      syncSkills();
+    }
+
+    document.getElementById("skillEntry").addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === ",") {
+        event.preventDefault();
+        addSkillsFromEntry();
+      } else if (event.key === "Backspace" && !event.target.value && profileSkills.length) {
+        removeSkill(profileSkills.length - 1);
+      }
+    });
+    document.getElementById("skillEntry").addEventListener("blur", addSkillsFromEntry);
+
+    function loadProfile() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}");
+        document.getElementById("profName").value = saved.name || "";
+        profileSkills = parseSkills(saved.skills || "");
+        syncSkills();
+        document.getElementById("profBg").value = saved.background || "";
+      } catch (e) {
+        profileSkills = [];
+        syncSkills();
+      }
+    }
+
+    function applyProfile() {
+      addSkillsFromEntry();
+      const profile = {
+        name: document.getElementById("profName").value.trim(),
+        skills: document.getElementById("profSkills").value.trim(),
+        background: document.getElementById("profBg").value.trim(),
+      };
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+      setStatus("Profile saved. Updating your match results…");
+      loadOpportunities();
+    }
+
+    function clearProfile() {
+      localStorage.removeItem(PROFILE_KEY);
+      document.getElementById("profName").value = "";
+      document.getElementById("profBg").value = "";
+      document.getElementById("skillEntry").value = "";
+      profileSkills = [];
+      syncSkills();
+      loadOpportunities();
+    }
+
+    function resetFilters() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("locationFilter").value = "";
+      document.getElementById("skillFilter").value = "";
+      document.getElementById("modeFilter").value = "";
+      document.getElementById("savedOnlyFilter").checked = false;
+      loadOpportunities();
+    }
+
+    function debouncedLoad() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(loadOpportunities, 220);
+    }
+
+    function getMatchBadge(job, hasUserSkills) {
+      if (job.match_score === null || job.match_score === undefined) {
+        return `<div class="match-box"><span class="match-score na">Score N/A</span><span class="match-label">Not enough skill data</span></div>`;
+      }
+      const score = Math.max(0, Math.min(100, Number(job.match_score) || 0));
+      return `<div class="match-box"><span class="match-score">${score}%</span><span class="match-label">Match score</span><div class="match-track"><div class="match-fill" style="width:${score}%"></div></div></div>`;
+    }
+
+    function renderSkillBreakdown(job, hasUserSkills) {
+      const matched = Array.isArray(job.matched_skills) ? job.matched_skills : [];
+      const missing = Array.isArray(job.missing_skills) ? job.missing_skills : [];
+      if (!hasUserSkills) {
+        const skills = parseSkills(job.skills);
+        return skills.length ? `<div class="skill-summary"><span class="chip-label">SKILLS</span>${skills.slice(0, 5).map(s => `<span class="skill-chip">${escapeHtml(s)}</span>`).join("")}${skills.length > 5 ? `<span class="chip-label">+${skills.length - 5} more in details</span>` : ""}</div>` : "";
+      }
+      if (job.match_score === null || job.match_score === undefined) {
+        return `<p class="explain">${escapeHtml(job.match_explanation || "Structured skills are not available for this listing.")}</p>`;
+      }
+      const visibleMissing = missing.slice(0, 5);
+      const extraCount = Math.max(0, missing.length - visibleMissing.length);
+      const allSkills = [...matched.map(s => ({ skill: s, matched: true })), ...missing.map(s => ({ skill: s, matched: false }))];
+      return `
+        <div class="skill-summary">
+          ${matched.length ? `<span class="chip-label">MATCHED</span>${matched.map(s => `<span class="skill-chip match">${escapeHtml(s)}</span>`).join("")}` : ""}
+          ${visibleMissing.length ? `<span class="chip-label" style="margin-left:4px">TO LEARN</span>${visibleMissing.map(s => `<span class="skill-chip">${escapeHtml(s)}</span>`).join("")}` : ""}
+          ${extraCount ? `<button class="more-skills" type="button" onclick="toggleAllSkills(${job.id}, this)" data-all-skills="${escapeHtml(JSON.stringify(allSkills))}">+${extraCount} more</button>` : ""}
+        </div>
+        <p class="explain">${escapeHtml(job.match_explanation || `${matched.length} matched of ${matched.length + missing.length} listed skills`)}</p>
+      `;
+    }
+
+    function splitTitle(title) {
+      const text = String(title || "Untitled role");
+      const match = text.match(/\s*\((?:f\/m\/d|m\/f\/d|m\/w\/d)\)\s*$/i);
+      return match ? { title: text.slice(0, match.index).trim(), tag: match[0].trim() } : { title: text, tag: "" };
+    }
+
+    function isFound(value) {
+      return value !== null && value !== undefined && String(value).trim() && String(value).trim().toLowerCase() !== "not found";
+    }
+
+    function renderCard(job, hasUserSkills) {
+      const title = splitTitle(job.title);
+      const descRaw = isFound(job.description) ? String(job.description) : "A full description has not been provided for this listing.";
+      const descPreview = descRaw.length > 250 ? descRaw.slice(0, 250).trim() + "…" : descRaw;
+      const company = isFound(job.company) ? String(job.company) : "Company not listed";
+      const initial = company.trim().charAt(0) || "—";
+      const location = isFound(job.location) ? job.location : "Location not listed";
+      const workMode = isFound(job.work_mode) ? job.work_mode : "";
+      const salaryFound = isFound(job.salary);
+      const deadlineFound = isFound(job.deadline);
+      const metadata = [salaryFound ? `Salary: ${escapeHtml(job.salary)}` : "", deadlineFound ? `Deadline: ${escapeHtml(job.deadline)}` : ""].filter(Boolean);
+      const saved = Boolean(job.is_saved);
+      const qualifications = isFound(job.qualifications) ? job.qualifications : "Qualifications have not been listed.";
+      const skills = parseSkills(job.skills);
+      return `
+        <article class="card" id="job-${job.id}">
+          <div class="card-head">
+            <div class="job-heading">
+              <div class="job-title-line"><h2>${escapeHtml(title.title)}</h2>${title.tag ? `<span class="gender-tag">${escapeHtml(title.tag)}</span>` : ""}</div>
+              <div class="company-line"><span class="company-mark">${escapeHtml(initial)}</span><strong style="font-weight:600;color:var(--ink)">${escapeHtml(company)}</strong><span class="meta-dot">·</span><span>${escapeHtml(location)}</span>${workMode ? `<span class="meta-dot">·</span><span>${escapeHtml(workMode)}</span>` : ""}</div>
+            </div>
+            ${getMatchBadge(job, hasUserSkills)}
+          </div>
+          ${renderSkillBreakdown(job, hasUserSkills)}
+          <div class="brief">
+            <div class="brief-label">MISSION BRIEF</div>
+            <p class="desc preview">${escapeHtml(descPreview)}</p>
+          </div>
+          <div class="salary-note">${metadata.length ? metadata.join("  ·  ") : "Salary & deadline not listed"}</div>
+          <div class="card-details" id="details-${job.id}">
+            <div class="detail-block"><div class="detail-heading">Full description</div><div class="detail-text">${escapeHtml(descRaw)}</div></div>
+            <div class="detail-block"><div class="detail-heading">Qualifications</div><div class="detail-text">${escapeHtml(qualifications)}</div></div>
+            <div class="detail-block"><div class="detail-heading">Complete skill list</div><div class="skill-summary">${skills.length ? skills.map(s => `<span class="skill-chip">${escapeHtml(s)}</span>`).join("") : `<span class="detail-text">No structured skills listed.</span>`}</div></div>
+          </div>
+          <div class="card-footer">
+            <div class="card-actions">
+              <a class="apply-link" href="${escapeHtml(safeUrl(job.apply_url))}" target="_blank" rel="noopener noreferrer">Apply ↗</a>
+              <button class="action-link" onclick="openModal(${job.id})">Draft email</button>
+              <button class="action-link ${saved ? "saved" : ""}" onclick="toggleSave(${job.id})">${saved ? "Saved ✓" : "Save +"}</button>
+            </div>
+            <button class="detail-toggle" onclick="toggleDetails(${job.id}, this)" aria-expanded="false">Details +</button>
+          </div>
+        </article>
+      `;
+    }
+
+    function toggleDetails(jobId, button) {
+      const panel = document.getElementById(`details-${jobId}`);
+      if (!panel) return;
+      const open = panel.classList.toggle("open");
+      button.textContent = open ? "Close details −" : "Details +";
+      button.setAttribute("aria-expanded", String(open));
+    }
+
+    function toggleAllSkills(jobId, button) {
+      const job = jobsById[jobId];
+      if (!job) return;
+      const row = button.parentElement;
+      button.dataset.expanded = "true";
+      const matched = Array.isArray(job.matched_skills) ? job.matched_skills : [];
+      const missing = Array.isArray(job.missing_skills) ? job.missing_skills : [];
+      row.innerHTML = `<span class="chip-label">MATCHED</span>${matched.map(s => `<span class="skill-chip match">${escapeHtml(s)}</span>`).join("")}<span class="chip-label" style="margin-left:4px">TO LEARN</span>${missing.map(s => `<span class="skill-chip">${escapeHtml(s)}</span>`).join("")}<button class="more-skills" type="button" onclick="collapseSkills(${jobId}, this)">Show less</button>`;
+    }
+
+    function collapseSkills(jobId, button) {
+      const job = jobsById[jobId];
+      if (!job) return;
+      const row = button.parentElement;
+      const matched = Array.isArray(job.matched_skills) ? job.matched_skills : [];
+      const missing = Array.isArray(job.missing_skills) ? job.missing_skills : [];
+      const visibleMissing = missing.slice(0, 5);
+      const extraCount = Math.max(0, missing.length - visibleMissing.length);
+      row.innerHTML = `${matched.length ? `<span class="chip-label">MATCHED</span>${matched.map(s => `<span class="skill-chip match">${escapeHtml(s)}</span>`).join("")}` : ""}${visibleMissing.length ? `<span class="chip-label" style="margin-left:4px">TO LEARN</span>${visibleMissing.map(s => `<span class="skill-chip">${escapeHtml(s)}</span>`).join("")}` : ""}${extraCount ? `<button class="more-skills" type="button" onclick="toggleAllSkills(${jobId}, this)">+${extraCount} more</button>` : ""}`;
+    }
 
     async function loadOpportunities() {
-      const q = document.getElementById("searchInput").value;
-      const res = await fetch(`/api/opportunities?q=${encodeURIComponent(q)}`);
-      const data = await res.json();
-
-      document.getElementById("status").textContent = `Showing ${data.count} opportunity(s)`;
+      const userSkills = document.getElementById("profSkills").value.trim();
+      const params = new URLSearchParams({
+        q: document.getElementById("searchInput").value.trim(),
+        location: document.getElementById("locationFilter").value.trim(),
+        skill: document.getElementById("skillFilter").value.trim(),
+        work_mode: document.getElementById("modeFilter").value,
+        saved_only: document.getElementById("savedOnlyFilter").checked ? "true" : "false",
+        user_skills: userSkills,
+      });
+      const status = document.getElementById("status");
       const grid = document.getElementById("jobsGrid");
-
-      if (!data.opportunities.length) {
-        grid.innerHTML = "<p>No opportunities found. Click 'Fetch New Jobs' to pull live listings.</p>";
-        return;
+      try {
+        const res = await fetch(`/api/opportunities?${params.toString()}`);
+        if (!res.ok) {
+          if (res.status === 429) throw new Error("Too many requests. Please wait a moment and try again.");
+          throw new Error("Could not load opportunities. Please try again.");
+        }
+        const data = await res.json();
+        const hasUserSkills = Boolean(userSkills);
+        jobsById = {};
+        data.opportunities.forEach(job => { jobsById[job.id] = job; });
+        lastOpportunityCount = Number(data.count ?? data.opportunities.length);
+        document.getElementById("jobCount").textContent = String(lastOpportunityCount);
+        document.getElementById("savedCount").textContent = String(data.opportunities.filter(job => job.is_saved).length);
+        document.getElementById("resultSummary").innerHTML = `<strong>Showing ${lastOpportunityCount} roles</strong>${hasUserSkills ? " · ranked by skill match" : " · add your skills to see match scores"}`;
+        document.getElementById("sortLabel").textContent = hasUserSkills ? "SKILL MATCH" : "RECENT LISTINGS";
+        status.className = "";
+        status.textContent = "";
+        if (!data.opportunities.length) {
+          grid.innerHTML = `<div class="empty-state"><h3>No opportunities found</h3><p>Try adjusting your search or filters. You can also fetch a fresh set of listings.</p><button class="btn btn-quiet btn-small" onclick="resetFilters()">Reset filters</button></div>`;
+          return;
+        }
+        grid.innerHTML = data.opportunities.map(job => renderCard(job, hasUserSkills)).join("");
+      } catch (err) {
+        grid.innerHTML = `<div class="empty-state"><h3>We couldn't load the opportunity list</h3><p>${escapeHtml(err.message || "Please check your connection and try again.")}</p><button class="btn btn-quiet btn-small" onclick="loadOpportunities()">Try again</button></div>`;
+        status.className = "error";
+        status.textContent = err.message || "Could not load opportunities.";
       }
+    }
 
-      grid.innerHTML = data.opportunities.map(job => `
-        <div class="card">
-          <h2>${escapeHtml(job.title)}</h2>
-          <div class="meta">${escapeHtml(job.company)} • ${escapeHtml(job.location)} • ${escapeHtml(job.work_mode)}</div>
-          <div class="tags">
-            <span class="tag">Skills: ${escapeHtml(job.skills)}</span>
-            <span class="tag">Salary: ${escapeHtml(job.salary)}</span>
-            <span class="tag">Deadline: ${escapeHtml(job.deadline)}</span>
-          </div>
-          <div class="desc"><strong>Qualifications:</strong> ${escapeHtml(job.qualifications)}</div>
-          <div class="desc">${escapeHtml((job.description || "").slice(0, 260))}...</div>
-          <div class="actions">
-            <a class="apply" href="${escapeHtml(job.apply_url)}" target="_blank" rel="noopener noreferrer">Apply Now →</a>
-            <button class="btn-secondary" onclick="openModal(${job.id}, '${escapeHtml(job.title).replace(/'/g, "\\'")}')">Draft Email</button>
-          </div>
-        </div>
-      `).join("");
+    async function toggleSave(jobId) {
+      try {
+        const res = await fetch(`/api/opportunities/${jobId}/save`, { method: "POST" });
+        if (!res.ok) {
+          if (res.status === 429) throw new Error("Too many requests. Please wait before saving again.");
+          throw new Error("Failed to update bookmark.");
+        }
+        setStatus("Saved list updated.", "success");
+        await loadOpportunities();
+      } catch (err) {
+        setStatus(err.message || "Failed to update bookmark.", "error");
+      }
     }
 
     async function collectJobs() {
       const btn = document.getElementById("collectBtn");
       const status = document.getElementById("status");
+      const note = document.getElementById("fetchNote");
       btn.disabled = true;
-      btn.textContent = "Fetching...";
-      status.textContent = "Fetching and extracting new jobs...";
-
+      btn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" stroke-linecap="round"/></svg> Fetching…`;
+      note.classList.add("visible");
+      status.className = "";
+      status.textContent = "Fetching & extracting listings — this takes 15–40s.";
       try {
         const res = await fetch("/api/collect?limit=10", { method: "POST" });
+        if (!res.ok) {
+          if (res.status === 429) throw new Error("Collection limit reached. Please wait a minute before fetching again.");
+          throw new Error("Could not fetch new jobs. Please try again.");
+        }
         const result = await res.json();
-        status.textContent = `Fetched ${result.fetched} | Inserted ${result.inserted} | Duplicates ${result.duplicates ?? result.duplicate ?? 0}`;
+        setStatus(`Fetch complete · ${result.fetched} fetched · ${result.inserted} added · ${result.duplicates ?? result.duplicate ?? 0} duplicates`, "success");
         await loadOpportunities();
       } catch (err) {
-        status.textContent = "Error fetching jobs. Check your server logs.";
+        setStatus(err.message || "Error fetching jobs. Please try again.", "error");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Fetch New Jobs";
+        btn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" stroke-linecap="round"/></svg> Fetch New Jobs`;
+        note.classList.remove("visible");
       }
     }
 
-    function openModal(id, title) {
-      selectedJobId = id;
-      document.getElementById("modalTitle").textContent = `Draft Email: ${title}`;
+    function openModal(jobId) {
+      const job = jobsById[jobId];
+      if (!job) return;
+      selectedJobId = jobId;
+      document.getElementById("modalTitle").textContent = "Draft application email";
+      document.getElementById("modalContext").textContent = `${job.title || "Selected role"} · ${job.company || "Company not listed"}`;
+      document.getElementById("appName").value = document.getElementById("profName").value.trim();
+      document.getElementById("appSkills").value = document.getElementById("profSkills").value.trim();
+      document.getElementById("appBg").value = document.getElementById("profBg").value.trim();
       document.getElementById("emailSubject").value = "";
       document.getElementById("emailBody").value = "";
+      document.getElementById("copyStatus").textContent = "";
+      document.getElementById("copyStatus").style.color = "";
       document.getElementById("emailModal").classList.add("open");
+      document.getElementById("genBtn").focus();
     }
 
     function closeModal() {
       document.getElementById("emailModal").classList.remove("open");
     }
 
+    function handleBackdropClick(event) {
+      if (event.target.id === "emailModal") closeModal();
+    }
+
     async function generateEmail() {
       const btn = document.getElementById("genBtn");
+      const copyStatus = document.getElementById("copyStatus");
       btn.disabled = true;
-      btn.textContent = "Generating...";
+      btn.textContent = "Generating…";
+      copyStatus.textContent = "";
       try {
         const res = await fetch("/api/generate-email", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             opportunity_id: selectedJobId,
-            applicant_name: document.getElementById("appName").value || "Applicant",
-            applicant_skills: document.getElementById("appSkills").value || "Not specified",
-            applicant_background: document.getElementById("appBg").value || "Enthusiastic candidate.",
+            applicant_name: document.getElementById("appName").value.trim() || "Applicant",
+            applicant_skills: document.getElementById("appSkills").value.trim() || "Not specified",
+            applicant_background: document.getElementById("appBg").value.trim() || "Enthusiastic candidate.",
           }),
         });
+        if (!res.ok) {
+          if (res.status === 429) throw new Error("Email draft limit reached. Please wait a moment and try again.");
+          throw new Error("Could not generate the draft. Please try again.");
+        }
         const data = await res.json();
         document.getElementById("emailSubject").value = data.subject || "";
         document.getElementById("emailBody").value = data.body || "";
+        copyStatus.textContent = "Draft ready. Review and edit before sending.";
+      } catch (err) {
+        copyStatus.style.color = "var(--danger)";
+        copyStatus.textContent = err.message || "Error generating draft.";
       } finally {
         btn.disabled = false;
-        btn.textContent = "Generate Draft";
+        btn.textContent = "Generate draft";
       }
     }
 
-    function copyEmail() {
+    async function copyEmail() {
       const subject = document.getElementById("emailSubject").value;
       const body = document.getElementById("emailBody").value;
-      navigator.clipboard.writeText(`Subject: ${subject}\n\n${body}`);
-      alert("Email copied to clipboard!");
+      const copyStatus = document.getElementById("copyStatus");
+      try {
+        await navigator.clipboard.writeText(`Subject: ${subject}\n\n${body}`);
+        copyStatus.style.color = "var(--green)";
+        copyStatus.textContent = "Copied to clipboard.";
+      } catch (err) {
+        copyStatus.style.color = "var(--danger)";
+        copyStatus.textContent = "Copy blocked by browser — select and copy manually.";
+      }
+    }
+
+    function safeUrl(url) {
+      try {
+        const parsed = new URL(url);
+        return (parsed.protocol === "http:" || parsed.protocol === "https:") ? parsed.href : "#";
+      } catch {
+        return "#";
+      }
     }
 
     function escapeHtml(str) {
@@ -169,9 +769,15 @@
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") closeModal();
+    });
+
+    loadProfile();
     loadOpportunities();
   </script>
 </body>
