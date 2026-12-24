@@ -20,7 +20,7 @@ from app.matcher import score_opportunity
 
 app = FastAPI(title="OpportunityFinder API")
 BASE_DIR = Path(__file__).resolve().parent.parent
-INDEX_HTML = BASE_DIR / "static" / "index.html"
+INDEX_HTML = Path(__file__).resolve().parent / "static" / "index.html"
 
 init_db()
 
