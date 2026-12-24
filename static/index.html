@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpportunityFinder</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #e2e8f0; padding: 24px; }
+    .container { max-width: 1020px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: 1.85rem; color: #38bdf8; }
+    .tagline { margin: 4px 0 0; color: #94a3b8; font-size: 0.95rem; }
+    .panel { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+    .panel-title { font-size: 0.85rem; font-weight: 700; color: #7dd3fc; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 10px; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input[type="text"], select { flex: 1; min-width: 170px; padding: 9px 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 0.92rem; }
+    select { flex: 0 1 170px; }
+    .checkbox-label { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; color: #cbd5e1; white-space: nowrap; cursor: pointer; }
+    .checkbox-label input { width: 16px; height: 16px; accent-color: #38bdf8; }
+    button { padding: 9px 14px; border-radius: 8px; border: none; background: #38bdf8; color: #0f172a; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+    button:hover { background: #7dd3fc; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-secondary { background: #334155; color: #f8fafc; }
+    .btn-secondary:hover { background: #475569; }
+    .btn-save { background: #0f172a; color: #cbd5e1; border: 1px solid #334155; }
+    .btn-save:hover { background: #334155; }
+    .btn-saved { background: rgba(250, 204, 21, 0.14); color: #fde047; border: 1px solid #eab308; }
+    #status { margin: 12px 0; color: #94a3b8; font-size: 0.92rem; }
+    .grid { display: grid; gap: 14px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 18px; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+    .card h2 { margin: 0; font-size: 1.18rem; color: #f8fafc; }
+    .meta { color: #94a3b8; font-size: 0.88rem; margin-bottom: 10px; }
+    .match-badge { padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+    .match-high { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid #22c55e; }
+    .match-mid { background: rgba(250, 204, 21, 0.15); color: #fde047; border: 1px solid #eab308; }
+    .match-low { background: rgba(248, 113, 113, 0.14); color: #fca5a5; border: 1px solid #ef4444; }
+    .match-none { background: #0f172a; color: #94a3b8; border: 1px solid #334155; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center; }
+    .tag { background: #0f172a; border: 1px solid #334155; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; color: #cbd5e1; }
+    .chip-label { font-size: 0.8rem; color: #94a3b8; font-weight: 600; }
+    .chip-match { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid #16a34a; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; }
+    .chip-miss { background: rgba(248, 113, 113, 0.14); color: #fca5a5; border: 1px solid #dc2626; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; }
+    .explain { font-size: 0.82rem; color: #7dd3fc; margin-bottom: 10px; }
+    .desc { font-size: 0.9rem; color: #cbd5e1; line-height: 1.5; margin-bottom: 12px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    a.apply { display: inline-block; text-decoration: none; background: #22c55e; color: #052e16; font-weight: 600; padding: 8px 14px; border-radius: 8px; font-size: 0.9rem; }
+    a.apply:hover { background: #4ade80; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72); align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal.open { display: flex; }
+    .modal-box { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; width: 100%; max-width: 560px; display: grid; gap: 10px; }
+    .modal-box textarea, .modal-box input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 0.92rem; }
+    .modal-box textarea { min-height: 150px; resize: vertical; }
+    #copyStatus { font-size: 0.85rem; color: #4ade80; min-height: 1.1em; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>OpportunityFinder</h1>
+        <p class="tagline">Find opportunities that match you - don't search endlessly.</p>
+      </div>
+      <button id="collectBtn" onclick="collectJobs()">Fetch New Jobs</button>
+    </header>
+
+    <div class="panel">
+      <div class="panel-title">Your Profile (Ranks jobs honestly &amp; auto-fills emails)</div>
+      <div class="controls">
+        <input type="text" id="profName" placeholder="Your name (e.g., Alex Rai)" />
+        <input type="text" id="profSkills" placeholder="Your skills (e.g., Python, FastAPI, SQL, Git)" />
+        <input type="text" id="profBg" placeholder="Education / background (e.g., CS student, 2 backend projects)" />
+        <button onclick="applyProfile()">Match Jobs</button>
+        <button class="btn-secondary" onclick="clearProfile()">Clear</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="controls">
+        <input type="text" id="searchInput" placeholder="Search title, company, skill, or description..." oninput="debouncedLoad()" />
+        <input type="text" id="locationFilter" placeholder="Location (e.g., Berlin, Remote)..." oninput="debouncedLoad()" />
+        <input type="text" id="skillFilter" placeholder="Filter skill (e.g., Python)..." oninput="debouncedLoad()" />
+        <select id="modeFilter" onchange="loadOpportunities()">
+          <option value="">All Work Modes</option>
+          <option value="remote">Remote</option>
+          <option value="onsite/hybrid">Onsite / Hybrid</option>
+        </select>
+        <label class="checkbox-label">
+          <input type="checkbox" id="savedOnlyFilter" onchange="loadOpportunities()" />
+          Saved only
+        </label>
+        <button class="btn-secondary" onclick="resetFilters()">Reset</button>
+      </div>
+    </div>
+
+    <div id="status">Loading opportunities...</div>
+    <div id="jobsGrid" class="grid"></div>
+  </div>
+
+  <div id="emailModal" class="modal" onclick="handleBackdropClick(event)">
+    <div class="modal-box">
+      <h2 id="modalTitle" style="margin:0;color:#38bdf8;">Draft Application Email</h2>
+      <input id="appName" placeholder="Your Name (e.g., Alex Rai)" />
+      <input id="appSkills" placeholder="Your Skills (e.g., Python, FastAPI, SQL)" />
+      <input id="appBg" placeholder="Short background (e.g., CS student with 2 backend projects)" />
+      <div class="actions">
+        <button id="genBtn" onclick="generateEmail()">Generate Draft</button>
+        <button class="btn-secondary" onclick="closeModal()">Close</button>
+      </div>
+      <input id="emailSubject" placeholder="Subject line will appear here..." />
+      <textarea id="emailBody" placeholder="Editable email body will appear here..."></textarea>
+      <div class="actions">
+        <button onclick="copyEmail()">Copy Email to Clipboard</button>
+        <span id="copyStatus"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PROFILE_KEY = "of_profile_v1";
+    let selectedJobId = null;
+    let jobsById = {};
+    let debounceTimer = null;
+
+    function loadProfile() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}");
+        document.getElementById("profName").value = saved.name || "";
+        document.getElementById("profSkills").value = saved.skills || "";
+        document.getElementById("profBg").value = saved.background || "";
+      } catch (e) {}
+    }
+
+    function applyProfile() {
+      const profile = {
+        name: document.getElementById("profName").value.trim(),
+        skills: document.getElementById("profSkills").value.trim(),
+        background: document.getElementById("profBg").value.trim(),
+      };
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+      loadOpportunities();
+    }
+
+    function clearProfile() {
+      localStorage.removeItem(PROFILE_KEY);
+      document.getElementById("profName").value = "";
+      document.getElementById("profSkills").value = "";
+      document.getElementById("profBg").value = "";
+      loadOpportunities();
+    }
+
+    function resetFilters() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("locationFilter").value = "";
+      document.getElementById("skillFilter").value = "";
+      document.getElementById("modeFilter").value = "";
+      document.getElementById("savedOnlyFilter").checked = false;
+      loadOpportunities();
+    }
+
+    function debouncedLoad() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(loadOpportunities, 200);
+    }
+
+    function getMatchBadge(job, hasUserSkills) {
+      if (job.match_score === null || job.match_score === undefined) {
+        return `<span class="match-badge match-none">${hasUserSkills ? "Score N/A" : "Add skills to rank"}</span>`;
+      }
+      const cls = job.match_score >= 70 ? "match-high" : (job.match_score >= 40 ? "match-mid" : "match-low");
+      return `<span class="match-badge ${cls}">${job.match_score}% Match</span>`;
+    }
+
+    function renderSkillBreakdown(job, hasUserSkills) {
+      if (!hasUserSkills) {
+        return `<div class="tags"><span class="tag">Skills: ${escapeHtml(job.skills)}</span></div>`;
+      }
+      if (job.match_score === null) {
+        return `<div class="explain">${escapeHtml(job.match_explanation)}</div>`;
+      }
+      const matchedHtml = (job.matched_skills || [])
+        .map(s => `<span class="chip-match">&#10003; ${escapeHtml(s)}</span>`).join("");
+      const missingHtml = (job.missing_skills || [])
+        .map(s => `<span class="chip-miss">&#10005; ${escapeHtml(s)}</span>`).join("");
+      return `
+        <div class="explain">${escapeHtml(job.match_explanation)}</div>
+        <div class="tags">
+          ${matchedHtml ? `<span class="chip-label">Matched:</span>${matchedHtml}` : ""}
+          ${missingHtml ? `<span class="chip-label">Missing:</span>${missingHtml}` : ""}
+        </div>
+      `;
+    }
+
+    async function loadOpportunities() {
+      const userSkills = document.getElementById("profSkills").value.trim();
+      const params = new URLSearchParams({
+        q: document.getElementById("searchInput").value.trim(),
+        location: document.getElementById("locationFilter").value.trim(),
+        skill: document.getElementById("skillFilter").value.trim(),
+        work_mode: document.getElementById("modeFilter").value,
+        saved_only: document.getElementById("savedOnlyFilter").checked ? "true" : "false",
+        user_skills: userSkills,
+      });
+
+      const status = document.getElementById("status");
+      const grid = document.getElementById("jobsGrid");
+
+      try {
+        const res = await fetch(`/api/opportunities?${params.toString()}`);
+        if (!res.ok) throw new Error("Failed to load opportunities");
+        const data = await res.json();
+        const hasUserSkills = Boolean(userSkills);
+
+        jobsById = {};
+        data.opportunities.forEach(job => { jobsById[job.id] = job; });
+
+        status.textContent = hasUserSkills
+          ? `Showing ${data.count} opportunity(s) - ranked by deterministic skill match`
+          : `Showing ${data.count} opportunity(s)`;
+
+        if (!data.opportunities.length) {
+          grid.innerHTML = `<div class="card">No opportunities match your filters. Try clearing filters or click <strong>Fetch New Jobs</strong>.</div>`;
+          return;
+        }
+
+        grid.innerHTML = data.opportunities.map(job => {
+          const descRaw = job.description || "Not found";
+          const descPreview = descRaw.length > 260 ? descRaw.slice(0, 260) + "..." : descRaw;
+          const saveClass = job.is_saved ? "btn-saved" : "btn-save";
+          const saveLabel = job.is_saved ? "&#9733; Saved" : "&#9734; Save";
+          return `
+            <div class="card">
+              <div class="card-top">
+                <h2>${escapeHtml(job.title)}</h2>
+                ${getMatchBadge(job, hasUserSkills)}
+              </div>
+              <div class="meta">${escapeHtml(job.company)} &bull; ${escapeHtml(job.location)} &bull; ${escapeHtml(job.work_mode)}</div>
+              ${renderSkillBreakdown(job, hasUserSkills)}
+              <div class="tags">
+                <span class="tag">Salary: ${escapeHtml(job.salary)}</span>
+                <span class="tag">Deadline: ${escapeHtml(job.deadline)}</span>
+              </div>
+              <div class="desc"><strong>Qualifications:</strong> ${escapeHtml(job.qualifications)}</div>
+              <div class="desc">${escapeHtml(descPreview)}</div>
+              <div class="actions">
+                <a class="apply" href="${escapeHtml(safeUrl(job.apply_url))}" target="_blank" rel="noopener noreferrer">Apply Now &rarr;</a>
+                <button class="btn-secondary" onclick="openModal(${job.id})">Draft Email</button>
+                <button class="${saveClass}" onclick="toggleSave(${job.id})">${saveLabel}</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        status.textContent = "Could not load opportunities. Make sure your server is running.";
+      }
+    }
+
+    async function toggleSave(jobId) {
+      try {
+        const res = await fetch(`/api/opportunities/${jobId}/save`, { method: "POST" });
+        if (!res.ok) throw new Error("Bookmark failed");
+        await loadOpportunities();
+      } catch (err) {
+        document.getElementById("status").textContent = "Failed to update bookmark.";
+      }
+    }
+
+    async function collectJobs() {
+      const btn = document.getElementById("collectBtn");
+      const status = document.getElementById("status");
+      btn.disabled = true;
+      btn.textContent = "Fetching...";
+      status.textContent = "Fetching and extracting new jobs...";
+
+      try {
+        const res = await fetch("/api/collect?limit=10", { method: "POST" });
+        if (!res.ok) throw new Error("Collection failed");
+        const result = await res.json();
+        status.textContent = `Fetched ${result.fetched} | Inserted ${result.inserted} | Duplicates ${result.duplicates ?? result.duplicate ?? 0}`;
+        await loadOpportunities();
+      } catch (err) {
+        status.textContent = "Error fetching jobs. Check your server logs.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Fetch New Jobs";
+      }
+    }
+
+    function openModal(jobId) {
+      const job = jobsById[jobId];
+      if (!job) return;
+      selectedJobId = jobId;
+      document.getElementById("modalTitle").textContent = `Draft Email: ${job.title}`;
+      document.getElementById("appName").value = document.getElementById("profName").value.trim();
+      document.getElementById("appSkills").value = document.getElementById("profSkills").value.trim();
+      document.getElementById("appBg").value = document.getElementById("profBg").value.trim();
+      document.getElementById("emailSubject").value = "";
+      document.getElementById("emailBody").value = "";
+      document.getElementById("copyStatus").textContent = "";
+      document.getElementById("emailModal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("emailModal").classList.remove("open");
+    }
+
+    function handleBackdropClick(event) {
+      if (event.target.id === "emailModal") closeModal();
+    }
+
+    async function generateEmail() {
+      const btn = document.getElementById("genBtn");
+      const copyStatus = document.getElementById("copyStatus");
+      btn.disabled = true;
+      btn.textContent = "Generating...";
+      copyStatus.textContent = "";
+      try {
+        const res = await fetch("/api/generate-email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            opportunity_id: selectedJobId,
+            applicant_name: document.getElementById("appName").value.trim() || "Applicant",
+            applicant_skills: document.getElementById("appSkills").value.trim() || "Not specified",
+            applicant_background: document.getElementById("appBg").value.trim() || "Enthusiastic candidate.",
+          }),
+        });
+        if (!res.ok) throw new Error("Failed to draft email");
+        const data = await res.json();
+        document.getElementById("emailSubject").value = data.subject || "";
+        document.getElementById("emailBody").value = data.body || "";
+      } catch (err) {
+        copyStatus.style.color = "#fca5a5";
+        copyStatus.textContent = "Error generating draft. Check your server logs.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generate Draft";
+      }
+    }
+
+    async function copyEmail() {
+      const subject = document.getElementById("emailSubject").value;
+      const body = document.getElementById("emailBody").value;
+      const copyStatus = document.getElementById("copyStatus");
+      try {
+        await navigator.clipboard.writeText(`Subject: ${subject}\n\n${body}`);
+        copyStatus.style.color = "#4ade80";
+        copyStatus.textContent = "Copied to clipboard!";
+      } catch (err) {
+        copyStatus.style.color = "#fca5a5";
+        copyStatus.textContent = "Copy blocked by browser - please select and copy manually.";
+      }
+    }
+
+    function safeUrl(url) {
+      try {
+        const parsed = new URL(url);
+        return (parsed.protocol === "http:" || parsed.protocol === "https:") ? parsed.href : "#";
+      } catch {
+        return "#";
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "Not found")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") closeModal();
+    });
+
+    loadProfile();
+    loadOpportunities();
+  </script>
+</body>
+</html>

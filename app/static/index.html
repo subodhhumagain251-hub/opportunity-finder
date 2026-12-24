@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpportunityFinder</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #e2e8f0; padding: 24px; }
+    .container { max-width: 1000px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 1.8rem; color: #38bdf8; }
+    .controls { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    input[type="text"] { flex: 1; min-width: 220px; padding: 10px 14px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 1rem; }
+    button { padding: 10px 16px; border-radius: 8px; border: none; background: #38bdf8; color: #0f172a; font-weight: 600; cursor: pointer; }
+    button:hover { background: #7dd3fc; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    #status { margin-bottom: 16px; color: #94a3b8; font-size: 0.95rem; }
+    .grid { display: grid; gap: 16px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 18px; }
+    .card h2 { margin: 0 0 6px; font-size: 1.2rem; color: #f8fafc; }
+    .meta { color: #94a3b8; font-size: 0.9rem; margin-bottom: 12px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tag { background: #0f172a; border: 1px solid #334155; padding: 4px 10px; border-radius: 999px; font-size: 0.82rem; color: #cbd5e1; }
+    .desc { font-size: 0.92rem; color: #cbd5e1; line-height: 1.5; margin-bottom: 14px; }
+    a.apply { display: inline-block; text-decoration: none; background: #22c55e; color: #052e16; font-weight: 600; padding: 8px 14px; border-radius: 8px; font-size: 0.9rem; }
+    a.apply:hover { background: #4ade80; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-secondary { background: #334155; color: #f8fafc; }
+    .btn-secondary:hover { background: #475569; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; padding: 16px; }
+    .modal.open { display: flex; }
+    .modal-box { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; width: 100%; max-width: 560px; display: grid; gap: 10px; }
+    .modal-box textarea, .modal-box input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 0.95rem; }
+    .modal-box textarea { min-height: 150px; resize: vertical; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>OpportunityFinder</h1>
+      <button id="collectBtn" onclick="collectJobs()">Fetch New Jobs</button>
+    </header>
+
+    <div class="controls">
+      <input type="text" id="searchInput" placeholder="Search by title, company, skill, or location..." oninput="loadOpportunities()" />
+    </div>
+
+    <div id="status">Loading opportunities...</div>
+    <div id="jobsGrid" class="grid"></div>
+  </div>
+
+  <div id="emailModal" class="modal">
+    <div class="modal-box">
+      <h2 id="modalTitle" style="margin:0;color:#38bdf8;">Draft Application Email</h2>
+      <input id="appName" placeholder="Your Name (e.g., Alex Rai)" />
+      <input id="appSkills" placeholder="Your Skills (e.g., Python, FastAPI, SQL)" />
+      <input id="appBg" placeholder="Short background (e.g., CS student with 2 backend projects)" />
+      <div class="actions">
+        <button id="genBtn" onclick="generateEmail()">Generate Draft</button>
+        <button class="btn-secondary" onclick="closeModal()">Close</button>
+      </div>
+      <input id="emailSubject" placeholder="Subject line will appear here..." />
+      <textarea id="emailBody" placeholder="Editable email body will appear here..."></textarea>
+      <button onclick="copyEmail()">Copy Email to Clipboard</button>
+    </div>
+  </div>
+
+  <script>
+    let selectedJobId = null;
+
+    async function loadOpportunities() {
+      const q = document.getElementById("searchInput").value;
+      const res = await fetch(`/api/opportunities?q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+
+      document.getElementById("status").textContent = `Showing ${data.count} opportunity(s)`;
+      const grid = document.getElementById("jobsGrid");
+
+      if (!data.opportunities.length) {
+        grid.innerHTML = "<p>No opportunities found. Click 'Fetch New Jobs' to pull live listings.</p>";
+        return;
+      }
+
+      grid.innerHTML = data.opportunities.map(job => `
+        <div class="card">
+          <h2>${escapeHtml(job.title)}</h2>
+          <div class="meta">${escapeHtml(job.company)} • ${escapeHtml(job.location)} • ${escapeHtml(job.work_mode)}</div>
+          <div class="tags">
+            <span class="tag">Skills: ${escapeHtml(job.skills)}</span>
+            <span class="tag">Salary: ${escapeHtml(job.salary)}</span>
+            <span class="tag">Deadline: ${escapeHtml(job.deadline)}</span>
+          </div>
+          <div class="desc"><strong>Qualifications:</strong> ${escapeHtml(job.qualifications)}</div>
+          <div class="desc">${escapeHtml((job.description || "").slice(0, 260))}...</div>
+          <div class="actions">
+            <a class="apply" href="${escapeHtml(job.apply_url)}" target="_blank" rel="noopener noreferrer">Apply Now →</a>
+            <button class="btn-secondary" onclick="openModal(${job.id}, '${escapeHtml(job.title).replace(/'/g, "\\'")}')">Draft Email</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function collectJobs() {
+      const btn = document.getElementById("collectBtn");
+      const status = document.getElementById("status");
+      btn.disabled = true;
+      btn.textContent = "Fetching...";
+      status.textContent = "Fetching and extracting new jobs...";
+
+      try {
+        const res = await fetch("/api/collect?limit=10", { method: "POST" });
+        const result = await res.json();
+        status.textContent = `Fetched ${result.fetched} | Inserted ${result.inserted} | Duplicates ${result.duplicates ?? result.duplicate ?? 0}`;
+        await loadOpportunities();
+      } catch (err) {
+        status.textContent = "Error fetching jobs. Check your server logs.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Fetch New Jobs";
+      }
+    }
+
+    function openModal(id, title) {
+      selectedJobId = id;
+      document.getElementById("modalTitle").textContent = `Draft Email: ${title}`;
+      document.getElementById("emailSubject").value = "";
+      document.getElementById("emailBody").value = "";
+      document.getElementById("emailModal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("emailModal").classList.remove("open");
+    }
+
+    async function generateEmail() {
+      const btn = document.getElementById("genBtn");
+      btn.disabled = true;
+      btn.textContent = "Generating...";
+      try {
+        const res = await fetch("/api/generate-email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            opportunity_id: selectedJobId,
+            applicant_name: document.getElementById("appName").value || "Applicant",
+            applicant_skills: document.getElementById("appSkills").value || "Not specified",
+            applicant_background: document.getElementById("appBg").value || "Enthusiastic candidate.",
+          }),
+        });
+        const data = await res.json();
+        document.getElementById("emailSubject").value = data.subject || "";
+        document.getElementById("emailBody").value = data.body || "";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generate Draft";
+      }
+    }
+
+    function copyEmail() {
+      const subject = document.getElementById("emailSubject").value;
+      const body = document.getElementById("emailBody").value;
+      navigator.clipboard.writeText(`Subject: ${subject}\n\n${body}`);
+      alert("Email copied to clipboard!");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "Not found")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    loadOpportunities();
+  </script>
+</body>
+</html>
