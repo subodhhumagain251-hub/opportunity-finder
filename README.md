@@ -65,4 +65,5 @@ python -m pytest -v
 ## Live Demo
 
 - Deployed URL: https://opportunity-finder-6594.onrender.com/
+- Live demo note: Hosted on Render's free tier—if the server is asleep, the first load may take ~1 minute to wake up and auto-fetch 25 live jobs (refresh once if placeholder roles appear briefly).
 - Demo Video: https://youtu.be/UV2kGLtqiW0
