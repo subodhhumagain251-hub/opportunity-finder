@@ -64,5 +64,5 @@ python -m pytest -v
 
 ## Live Demo
 
-- Deployed URL: `<add-your-render-url-after-deploy>`
-- Demo Video: `<add-your-3-min-video-link>`
+- Deployed URL: https://opportunity-finder-6594.onrender.com/
+- Demo Video: https://youtu.be/UV2kGLtqiW0
