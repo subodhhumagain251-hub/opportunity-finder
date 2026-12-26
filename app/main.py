@@ -1,12 +1,14 @@
 from collections import defaultdict, deque
+from contextlib import asynccontextmanager
 from pathlib import Path
-from threading import Lock
+from threading import Lock, Thread
 import time
 from typing import List, Optional, Union
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
+import requests
 
 from app.collector import collect_and_store
 from app.database import (
@@ -18,14 +20,41 @@ from app.database import (
 from app.email_assistant import generate_application_email
 from app.matcher import score_opportunity
 
-app = FastAPI(title="OpportunityFinder API")
 APP_DIR = Path(__file__).resolve().parent
 INDEX_HTML = APP_DIR / "static" / "index.html"
 
 init_db()
 
 _RATE_LIMIT_LOCK = Lock()
-_RATE_LIMIT_BUCKETS = defaultdict(deque)
+_RATE_LIMIT_BUCKETS: dict[tuple[str, str], deque[float]] = defaultdict(deque)
+
+
+def _seed_if_empty() -> None:
+    try:
+        if not get_all_opportunities():
+            print("[collector] Database empty on startup - collecting jobs...")
+            result = collect_and_store(limit=25)
+            print(f"[collector] Startup collection done: {result}")
+    except Exception as exc:
+        print(f"[collector] Startup fetch failed: {exc}")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    Thread(target=_seed_if_empty, daemon=True).start()
+    yield
+
+
+app = FastAPI(title="OpportunityFinder API", lifespan=lifespan)
+
+
+def _first_non_blank(*values: Optional[str]) -> str:
+    for value in values:
+        if value is not None:
+            cleaned = str(value).strip()
+            if cleaned:
+                return cleaned
+    return ""
 
 
 def check_rate_limit(
@@ -51,62 +80,14 @@ def check_rate_limit(
         bucket.append(now)
 
 
-class EmailRequest(BaseModel):
-    model_config = {"extra": "ignore"}
-
-    opportunity_id: Optional[int] = Field(default=None, ge=1)
-    applicant_name: Optional[str] = Field(default=None, max_length=120)
-    applicant_skills: Optional[str] = Field(default=None, max_length=1500)
-    applicant_background: Optional[str] = Field(default=None, max_length=15000)
-
-    company: Optional[str] = Field(default=None, max_length=200)
-    role: Optional[str] = Field(default=None, max_length=200)
-    title: Optional[str] = Field(default=None, max_length=200)
-    location: Optional[str] = Field(default=None, max_length=200)
-    job_type: Optional[str] = Field(default=None, max_length=100)
-    level: Optional[str] = Field(default=None, max_length=100)
-    description: Optional[str] = Field(default=None, max_length=8000)
-    requirements: Optional[Union[List[str], str]] = None
-    responsibilities: Optional[Union[List[str], str]] = None
-    contact_email: Optional[str] = Field(default=None, max_length=200)
-    apply_url: Optional[str] = Field(default=None, max_length=500)
-
-    tone: Optional[str] = Field(default="Direct and confident", max_length=120)
-    length: Optional[str] = Field(default="standard", max_length=40)
-    min_words: Optional[int] = Field(default=None, ge=40, le=600)
-    max_words: Optional[int] = Field(default=None, ge=60, le=800)
-
-    cv_text: Optional[str] = Field(default=None, max_length=15000)
-    resume: Optional[str] = Field(default=None, max_length=15000)
-    sender_name: Optional[str] = Field(default=None, max_length=120)
-    sender_email: Optional[str] = Field(default=None, max_length=200)
-    portfolio: Optional[str] = Field(default=None, max_length=300)
-
-
-@app.get("/health")
-def health_check():
-    return {"status": "ok", "service": "OpportunityFinder"}
-
-
-@app.get("/")
-def serve_dashboard():
-    if not INDEX_HTML.is_file():
-        raise HTTPException(
-            status_code=500,
-            detail=f"Frontend file not found at {INDEX_HTML}",
-        )
-    return FileResponse(INDEX_HTML)
-
-
-@app.get("/api/opportunities")
-def list_opportunities(
-    q: str = Query(default="", max_length=120, description="Search keyword"),
-    location: str = Query(default="", max_length=120, description="Location filter"),
-    work_mode: str = Query(default="", max_length=40, description="Work mode filter"),
-    skill: str = Query(default="", max_length=80, description="Skill filter"),
-    saved_only: bool = Query(default=False, description="Only bookmarked jobs"),
-    user_skills: str = Query(default="", max_length=600, description="Comma-separated user skills"),
-):
+def _filter_opportunities(
+    q: str = "",
+    location: str = "",
+    work_mode: str = "",
+    skill: str = "",
+    saved_only: bool = False,
+    user_skills: str = "",
+) -> list[dict]:
     opportunities = get_all_opportunities()
     results = []
 
@@ -150,7 +131,96 @@ def list_opportunities(
             )
         )
 
+    return results
+
+
+class EmailRequest(BaseModel):
+    model_config = {"extra": "ignore"}
+
+    # Legacy schema (optional for backward compatibility)
+    opportunity_id: Optional[int] = Field(default=None, ge=1)
+    applicant_name: Optional[str] = Field(default=None, max_length=120)
+    applicant_skills: Optional[str] = Field(default=None, max_length=1500)
+    applicant_background: Optional[str] = Field(default=None, max_length=15000)
+
+    # New UI payload schema (app/static/index.html)
+    company: Optional[str] = Field(default=None, max_length=200)
+    role: Optional[str] = Field(default=None, max_length=200)
+    title: Optional[str] = Field(default=None, max_length=200)
+    location: Optional[str] = Field(default=None, max_length=200)
+    job_type: Optional[str] = Field(default=None, max_length=100)
+    level: Optional[str] = Field(default=None, max_length=100)
+    description: Optional[str] = Field(default=None, max_length=8000)
+    requirements: Optional[Union[List[str], str]] = None
+    responsibilities: Optional[Union[List[str], str]] = None
+    contact_email: Optional[str] = Field(default=None, max_length=200)
+    apply_url: Optional[str] = Field(default=None, max_length=500)
+
+    tone: Optional[str] = Field(default="Direct and confident", max_length=120)
+    length: Optional[str] = Field(default="standard", max_length=40)
+    min_words: Optional[int] = Field(default=None, ge=40, le=600)
+    max_words: Optional[int] = Field(default=None, max_length=None, ge=60, le=800) if False else Field(default=None, ge=60, le=800)
+
+    cv_text: Optional[str] = Field(default=None, max_length=15000)
+    resume: Optional[str] = Field(default=None, max_length=15000)
+    sender_name: Optional[str] = Field(default=None, max_length=120)
+    sender_email: Optional[str] = Field(default=None, max_length=200)
+    portfolio: Optional[str] = Field(default=None, max_length=300)
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok", "service": "OpportunityFinder"}
+
+
+@app.get("/")
+def serve_dashboard():
+    if not INDEX_HTML.is_file():
+        raise HTTPException(
+            status_code=500,
+            detail=f"Frontend file not found at {INDEX_HTML}",
+        )
+    return FileResponse(INDEX_HTML)
+
+
+@app.get("/api/opportunities")
+def list_opportunities(
+    q: str = Query(default="", max_length=120, description="Search keyword"),
+    location: str = Query(default="", max_length=120, description="Location filter"),
+    work_mode: str = Query(default="", max_length=40, description="Work mode filter"),
+    skill: str = Query(default="", max_length=80, description="Skill filter"),
+    saved_only: bool = Query(default=False, description="Only bookmarked jobs"),
+    user_skills: str = Query(default="", max_length=600, description="Comma-separated user skills"),
+):
+    results = _filter_opportunities(
+        q=q,
+        location=location,
+        work_mode=work_mode,
+        skill=skill,
+        saved_only=saved_only,
+        user_skills=user_skills,
+    )
     return {"count": len(results), "opportunities": results}
+
+
+@app.get("/api/jobs")
+def list_jobs(
+    q: str = Query(default="", max_length=120, description="Search keyword"),
+    location: str = Query(default="", max_length=120, description="Location filter"),
+    work_mode: str = Query(default="", max_length=40, description="Work mode filter"),
+    skill: str = Query(default="", max_length=80, description="Skill filter"),
+    saved_only: bool = Query(default=False, description="Only bookmarked jobs"),
+    user_skills: str = Query(default="", max_length=600, description="Comma-separated user skills"),
+):
+    results = _filter_opportunities(
+        q=q,
+        location=location,
+        work_mode=work_mode,
+        skill=skill,
+        saved_only=saved_only,
+        user_skills=user_skills,
+    )
+    return {"count": len(results), "jobs": results, "opportunities": results}
 
 
 @app.get("/api/opportunities/{opp_id}")
@@ -170,8 +240,19 @@ def toggle_bookmark(opp_id: int):
 
 
 @app.post("/api/collect")
-def trigger_collection(limit: int = Query(default=10, ge=1, le=25)):
-    return collect_and_store(limit=limit)
+def trigger_collection(
+    request: Request,
+    limit: int = Query(default=25, ge=1, le=25),
+):
+    check_rate_limit(request, scope="collect", max_requests=5, window_seconds=60)
+    try:
+        return collect_and_store(limit=limit)
+    except (requests.RequestException, ValueError) as exc:
+        print(f"[collector] External fetch failed: {exc}")
+        raise HTTPException(
+            status_code=502,
+            detail="Could not fetch opportunities from the job source right now.",
+        )
 
 
 @app.post("/api/generate-email")
@@ -183,8 +264,8 @@ def create_email_draft(request: Request, req: EmailRequest):
         if not job:
             raise HTTPException(status_code=404, detail="Opportunity not found")
     else:
-        job_title = (req.title or req.role or "").strip()
-        company = (req.company or "").strip()
+        job_title = _first_non_blank(req.title, req.role)
+        company = _first_non_blank(req.company)
         if not job_title and not company:
             raise HTTPException(
                 status_code=400,
@@ -193,25 +274,25 @@ def create_email_draft(request: Request, req: EmailRequest):
         job = {
             "title": job_title,
             "company": company,
-            "location": (req.location or "").strip(),
-            "job_type": (req.job_type or "").strip(),
-            "level": (req.level or "").strip(),
-            "description": (req.description or "").strip(),
+            "location": _first_non_blank(req.location),
+            "job_type": _first_non_blank(req.job_type),
+            "level": _first_non_blank(req.level),
+            "description": _first_non_blank(req.description),
             "requirements": req.requirements,
             "responsibilities": req.responsibilities,
-            "contact_email": (req.contact_email or "").strip(),
-            "apply_url": (req.apply_url or "").strip(),
+            "contact_email": _first_non_blank(req.contact_email),
+            "apply_url": _first_non_blank(req.apply_url),
         }
 
     return generate_application_email(
         job=job,
-        name=(req.applicant_name or req.sender_name or "").strip(),
-        skills=(req.applicant_skills or "").strip(),
-        background=(req.applicant_background or req.cv_text or req.resume or "").strip(),
-        tone=(req.tone or "Direct and confident").strip(),
-        length=(req.length or "standard").strip(),
+        name=_first_non_blank(req.applicant_name, req.sender_name),
+        skills=_first_non_blank(req.applicant_skills),
+        background=_first_non_blank(req.applicant_background, req.cv_text, req.resume),
+        tone=_first_non_blank(req.tone) or "Direct and confident",
+        length=_first_non_blank(req.length) or "standard",
         min_words=req.min_words,
         max_words=req.max_words,
-        sender_email=(req.sender_email or "").strip(),
-        portfolio=(req.portfolio or "").strip(),
+        sender_email=_first_non_blank(req.sender_email),
+        portfolio=_first_non_blank(req.portfolio),
     )
